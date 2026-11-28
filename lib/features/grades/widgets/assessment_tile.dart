@@ -123,7 +123,7 @@ class AssessmentTile extends StatelessWidget {
       // ======================================================
 
       title: Text(
-        assessment.title,
+        typeLabel,
         style: const TextStyle(
           fontWeight: FontWeight.w600,
           fontSize: 14,
@@ -144,7 +144,7 @@ class AssessmentTile extends StatelessWidget {
             // ------------------------------------------------
 
             Text(
-              "$typeLabel • Coef ${assessment.formattedWeight}",
+              "Coef ${assessment.formattedWeight}",
               style: TextStyle(
                 fontSize: 12,
                 color: typeColor,

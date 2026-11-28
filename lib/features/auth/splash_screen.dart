@@ -302,7 +302,10 @@ Future<void> checkForAppUpdate() async {
   case "director":
   case "educateur":
   case "censeur":
-  case "econome":
+  case "accesa":
+  case "accesb":
+  case "accesc":
+  case "accescpt":
     setState(() {
       status = "Chargement de votre espace Administratif...";
     });

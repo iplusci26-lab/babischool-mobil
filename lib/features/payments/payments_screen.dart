@@ -72,7 +72,7 @@ Future<void> loadData() async {
     debugPrint("========== ERREUR CHARGEMENT PAIEMENTS ==========");
     debugPrint("ERREUR : $e");
     debugPrint("STACKTRACE : $stackTrace");
-
+    
     if (!mounted) return;
 
     setState(() {

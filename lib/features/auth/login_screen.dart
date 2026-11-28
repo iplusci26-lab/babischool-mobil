@@ -121,11 +121,18 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
       debugPrint("========== STAFF LOGIN DEBUG ==========");
-debugPrint("USER JSON: ${response.user!.toJson()}");
-debugPrint("USER TYPE: ${response.user!.userType}");
-debugPrint("ACTIVE CONTEXT: $activeContext");
-debugPrint("ROLE CODE: ${activeContext["role_code"]}");
-debugPrint("=======================================");
+      debugPrint("USER JSON: ${response.user!.toJson()}");
+      debugPrint("USER TYPE: ${response.user!.userType}");
+      debugPrint("ACTIVE CONTEXT: $activeContext");
+      debugPrint("ROLE CODE: ${activeContext["role_code"]}");
+      debugPrint("=======================================");
+
+    final contextRoleCode =
+    (activeContext["role_code"] ?? "").toString().trim();
+      final roleCode = contextRoleCode.isNotEmpty
+          ? contextRoleCode
+          : response.user!.userType;
+
      await SecureStorageService.saveSession(
       accessToken: response.access!,
       refreshToken: response.refresh!,
@@ -134,14 +141,15 @@ debugPrint("=======================================");
       schoolName: (activeContext["school_name"] ?? "École").toString(),
       roleId: (activeContext["role_id"] ?? "").toString(),
       roleName: (activeContext["role_name"] ?? "Utilisateur").toString(),
-      roleCode: response.user!.userType,
+      roleCode: roleCode,
+
       //roleCode: (activeContext["role_code"] ?? response.user!.userType).toString(),
     );
-  debugPrint("========== SAVED SESSION DEBUG ==========");
-debugPrint("USER TYPE: ${await SecureStorageService.getUserType()}");
-debugPrint("ACTIVE ROLE: ${await SecureStorageService.getActiveRoleCode()}");
-debugPrint("HAS SESSION: ${await SecureStorageService.hasSession()}");
-debugPrint("=========================================");
+    debugPrint("========== SAVED SESSION DEBUG ==========");
+    debugPrint("USER TYPE: ${await SecureStorageService.getUserType()}");
+    debugPrint("ACTIVE ROLE: ${await SecureStorageService.getActiveRoleCode()}");
+    debugPrint("HAS SESSION: ${await SecureStorageService.hasSession()}");
+    debugPrint("=========================================");
     debugPrint("SESSION ENREGISTREE : ${await SecureStorageService.hasSession()}");
     debugPrint("ROLE : ${await SecureStorageService.getUserType()}");
 
