@@ -15,6 +15,8 @@ import 'widgets/schedule_day_card.dart';
 
 import '../attendance/teacher_attendance_screen.dart';
 
+import 'models/teacher_schedule_participant_model.dart';
+
 class TeacherScheduleScreen
     extends StatefulWidget {
   const TeacherScheduleScreen({
@@ -78,94 +80,200 @@ class _TeacherScheduleScreenState
     }
   }
 
+
   //============================================================
-  // OUVRIR L'APPEL
-  //============================================================
+// OUVRIR L'APPEL
+//============================================================
 
-  void openAttendance(
-    TeacherScheduleCourseModel course,
-  ) {
-    //==========================================================
-    // PRISE DE PRÉSENCE PAR PÉRIODES
-    //==========================================================
+Future<void> openAttendance(
+  TeacherScheduleCourseModel course,
+) async {
 
-    if (course.isPeriodAttendance) {
-      final classroomId =
-          course.classroom.id;
+  //==========================================================
+  // PRISE DE PRÉSENCE PAR PÉRIODES (PRIMAIRE)
+  //==========================================================
 
-      if (classroomId.trim().isEmpty) {
-        _showError(
-          "La classe est introuvable.",
-        );
-        return;
-      }
+  if (course.isPeriodAttendance) {
+    final classroomId = course.classroom.id;
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              TeacherAttendanceScreen(
-            isPrimary: true,
-
-            classroomId:
-                classroomId,
-
-            scheduleId: null,
-
-            title:
-                "Appel • ${course.classroomName}",
-          ),
-        ),
-      );
-
+    if (classroomId.trim().isEmpty) {
+      _showError("La classe est introuvable.");
       return;
     }
 
-    //==========================================================
-    // PRISE DE PRÉSENCE PAR COURS
-    //==========================================================
-
-    if (course.isScheduleAttendance) {
-      final scheduleId =
-          course.scheduleId;
-
-      if (scheduleId.trim().isEmpty) {
-        _showError(
-          "Le cours est introuvable.",
-        );
-        return;
-      }
-
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              TeacherAttendanceScreen(
-            isPrimary: false,
-
-            classroomId: null,
-
-            scheduleId:
-                scheduleId,
-
-            title:
-                "Appel • ${course.subjectName}",
-          ),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TeacherAttendanceScreen(
+          isPrimary: true,
+          classroomId: classroomId,
+          scheduleId: null,
+          title: "Appel • ${course.classroomName}",
         ),
-      );
-
-      return;
-    }
-
-    //==========================================================
-    // MODE INCONNU
-    //==========================================================
-
-    _showError(
-      "Le mode de prise de présence "
-      "de cette classe est inconnu.",
+      ),
     );
+
+    return;
   }
+
+  //==========================================================
+  // PRISE DE PRÉSENCE PAR COURS (SECONDAIRE)
+  //==========================================================
+
+  if (course.isScheduleAttendance) {
+    final scheduleId = course.scheduleId;
+
+    if (scheduleId.trim().isEmpty) {
+      _showError("Le cours est introuvable.");
+      return;
+    }
+
+    // Récupérer les classes participantes.
+    // Compatibilité avec les anciens cours sans participants.
+    final participants = course.participants.isNotEmpty
+        ? course.participants
+        : [
+            TeacherScheduleParticipantModel(
+              classroom: course.classroom,
+            ),
+          ];
+
+    // Vérifier les classes disponibles.
+    if (participants.isEmpty) {
+      _showError("Aucune classe participante trouvée.");
+      return;
+    }
+
+    TeacherScheduleParticipantModel? selectedParticipant;
+
+    // Une seule classe : ouverture directe.
+    if (participants.length == 1) {
+      selectedParticipant = participants.first;
+    }
+
+    // Plusieurs classes : demander à l'enseignant de choisir.
+    else {
+      selectedParticipant = await showDialog<
+          TeacherScheduleParticipantModel>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: const Text(
+              "Choisir une classe",
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  "Ce cours concerne plusieurs classes. "
+                  "Sélectionnez celle pour laquelle vous "
+                  "souhaitez effectuer l'appel.",
+                ),
+
+                const SizedBox(height: 16),
+
+                ...participants.map((participant) {
+                  return Card(
+                    elevation: 0,
+                    color: AppColors.background,
+                    margin: const EdgeInsets.only(
+                      bottom: 8,
+                    ),
+
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.groups,
+                        color: AppColors.primary,
+                      ),
+
+                      title: Text(
+                        participant.classroom.name,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+
+                      subtitle: Text(
+                        participant.isWholeClass
+                            ? "Classe entière"
+                            : participant.groups
+                                .map((group) => group.name)
+                                .join(", "),
+                      ),
+
+                      trailing: const Icon(
+                        Icons.chevron_right,
+                      ),
+
+                      onTap: () {
+                        Navigator.pop(
+                          dialogContext,
+                          participant,
+                        );
+                      },
+                    ),
+                  );
+                }),
+              ],
+            ),
+
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                },
+                child: const Text("Annuler"),
+              ),
+            ],
+          );
+        },
+      );
+    }
+
+    // L'enseignant a annulé.
+    if (selectedParticipant == null) {
+      return;
+    }
+
+    final classroomId = selectedParticipant.classroom.id;
+
+    if (classroomId.trim().isEmpty) {
+      _showError("La classe sélectionnée est introuvable.");
+      return;
+    }
+
+    // Ouvrir l'appel pour la classe sélectionnée.
+    if (!mounted) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TeacherAttendanceScreen(
+          isPrimary: false,
+          classroomId: classroomId,
+          scheduleId: scheduleId,
+          title:
+              "Appel • ${course.subjectName} • "
+              "${selectedParticipant!.classroom.name}",
+        ),
+      ),
+    );
+
+    return;
+  }
+
+  //==========================================================
+  // MODE INCONNU
+  //==========================================================
+
+  _showError(
+    "Le mode de prise de présence de cette classe est inconnu.",
+  );
+}
 
   //============================================================
   // MESSAGE ERREUR

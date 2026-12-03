@@ -41,6 +41,62 @@ class TeacherDashboardModel {
 }
 
 ////////////////////////////////////////////////////////////
+/// SCHEDULE GROUP
+////////////////////////////////////////////////////////////
+
+class TeacherScheduleGroupModel {
+  final String id;
+  final String name;
+
+  TeacherScheduleGroupModel({
+    required this.id,
+    required this.name,
+  });
+
+  factory TeacherScheduleGroupModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return TeacherScheduleGroupModel(
+      id: json["id"],
+      name: json["name"],
+    );
+  }
+}
+
+////////////////////////////////////////////////////////////
+/// SCHEDULE PARTICIPANT
+////////////////////////////////////////////////////////////
+
+class TeacherScheduleParticipantModel {
+  final String classroomId;
+  final String classroom;
+  final bool wholeClass;
+  final List<TeacherScheduleGroupModel> groups;
+
+  TeacherScheduleParticipantModel({
+    required this.classroomId,
+    required this.classroom,
+    required this.wholeClass,
+    required this.groups,
+  });
+
+  factory TeacherScheduleParticipantModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return TeacherScheduleParticipantModel(
+      classroomId: json["classroom_id"],
+      classroom: json["classroom"],
+      wholeClass: json["whole_class"] ?? false,
+      groups: (json["groups"] as List? ?? [])
+          .map(
+            (e) => TeacherScheduleGroupModel.fromJson(e),
+          )
+          .toList(),
+    );
+  }
+}
+
+////////////////////////////////////////////////////////////
 /// TEACHER
 ////////////////////////////////////////////////////////////
 
@@ -107,6 +163,9 @@ class TeacherSummaryModel {
 ////////////////////////////////////////////////////////////
 /// SCHEDULE
 ////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////
+/// SCHEDULE
+////////////////////////////////////////////////////////////
 
 class TeacherScheduleModel {
   final String id;
@@ -127,6 +186,8 @@ class TeacherScheduleModel {
 
   final String endTime;
 
+  final List<TeacherScheduleParticipantModel> participants;
+
   TeacherScheduleModel({
     required this.id,
     required this.title,
@@ -137,6 +198,7 @@ class TeacherScheduleModel {
     required this.room,
     required this.startTime,
     required this.endTime,
+    required this.participants,
   });
 
   factory TeacherScheduleModel.fromJson(
@@ -152,10 +214,14 @@ class TeacherScheduleModel {
       room: json["room"],
       startTime: json["start_time"],
       endTime: json["end_time"],
+      participants: (json["participants"] as List? ?? [])
+          .map(
+            (e) => TeacherScheduleParticipantModel.fromJson(e),
+          )
+          .toList(),
     );
   }
 }
-
 ////////////////////////////////////////////////////////////
 /// NEXT COURSE
 ////////////////////////////////////////////////////////////
@@ -176,6 +242,7 @@ class TeacherNextCourseModel
     required super.room,
     required super.startTime,
     required super.endTime,
+    required super.participants,
     required this.status,
     required this.canTakeAttendance,
   });
@@ -194,6 +261,11 @@ class TeacherNextCourseModel
       startTime: json["start_time"],
       endTime: json["end_time"],
       status: json["status"],
+            participants: (json["participants"] as List? ?? [])
+          .map(
+            (e) => TeacherScheduleParticipantModel.fromJson(e),
+          )
+          .toList(),
       canTakeAttendance:
           json["can_take_attendance"],
     );

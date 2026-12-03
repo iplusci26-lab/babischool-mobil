@@ -37,26 +37,29 @@ class TeacherAttendanceService {
   
 
   //----------------------------------------------------------
-  // SECONDAIRE
-  //----------------------------------------------------------
+// SECONDAIRE
+//----------------------------------------------------------
 
-  Future<TeacherAttendanceResponseModel>
-      openScheduleSession({
-    required String scheduleId,
-  }) async {
-    final response = await ApiClient.dio.post(
-      "$_baseEndpoint/schedule/",
-      data: {
-        "schedule_id": scheduleId,
-      },
-    );
+Future<TeacherAttendanceResponseModel>
+    openScheduleSession({
+  required String scheduleId,
+  required String classroomId,
+}) async {
+  final response = await ApiClient.dio.post(
+    "$_baseEndpoint/schedule/",
+    data: {
+      "schedule_id": scheduleId,
+      "classroom_id": classroomId,
+    },
+  );
 
-    return TeacherAttendanceResponseModel.fromJson(
-      response.data,
-    );
-    print("Secondaire--------- $response");
-  }
+  return TeacherAttendanceResponseModel.fromJson(
+    response.data,
+  );
+}
   
+
+
   //----------------------------------------------------------
   // CHARGER UNE SESSION
   //----------------------------------------------------------

@@ -2,6 +2,8 @@ import '../../classrooms/models/teacher_classroom_group_model.dart';
 import '../../classrooms/models/teacher_classroom_model.dart';
 import '../../classrooms/models/teacher_subject_model.dart';
 import 'package:flutter/foundation.dart';
+import 'teacher_schedule_participant_model.dart';
+
 class TeacherScheduleCourseModel {
   //============================================================
   // IDENTIFIANTS
@@ -31,6 +33,8 @@ class TeacherScheduleCourseModel {
 
   final TeacherSubjectModel subject;
 
+  final List<TeacherScheduleParticipantModel> participants;
+
   //============================================================
   // HORAIRES
   //============================================================
@@ -53,6 +57,7 @@ class TeacherScheduleCourseModel {
     required this.startTime,
     required this.endTime,
     this.room,
+    this.participants = const [],
   });
 
   //============================================================
@@ -76,6 +81,15 @@ class TeacherScheduleCourseModel {
 
       assignmentType:
           json["assignment_type"]?.toString() ?? "SUBJECT",
+
+      
+      participants: (json['participants'] as List? ?? [])
+        .map(
+          (participant) => TeacherScheduleParticipantModel.fromJson(
+            Map<String, dynamic>.from(participant),
+          ),
+        )
+        .toList(),
 
       // -------------------------------------------------------
       // IMPORTANT
@@ -147,6 +161,7 @@ class TeacherScheduleCourseModel {
       "start_time": startTime,
       "end_time": endTime,
       "room": room,
+      'participants': participants.map((p) => p.toJson()).toList(),
     };
   }
 
@@ -166,6 +181,7 @@ class TeacherScheduleCourseModel {
     String? startTime,
     String? endTime,
     String? room,
+    List<TeacherScheduleParticipantModel>? participants,
   }) {
     return TeacherScheduleCourseModel(
       scheduleId:
@@ -200,6 +216,8 @@ class TeacherScheduleCourseModel {
 
       room:
           room ?? this.room,
+        
+      participants: participants ?? this.participants,
     );
   }
 

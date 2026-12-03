@@ -151,6 +151,16 @@ class _TeacherAttendanceScreenState
       return;
     }
 
+    if (widget.classroomId == null ||
+        widget.classroomId!.trim().isEmpty) {
+      setState(() {
+        loading = false;
+        error = "La classe participante est introuvable.";
+      });
+
+      return;
+    }
+
     _openSecondarySession();
   }
 
@@ -208,60 +218,66 @@ class _TeacherAttendanceScreenState
   }
 
   //============================================================
-  // OUVRIR SESSION SECONDAIRE
-  //============================================================
+// OUVRIR SESSION SECONDAIRE
+//============================================================
 
-  Future<void> _openSecondarySession() async {
-    if (widget.scheduleId == null ||
-        widget.scheduleId!.trim().isEmpty) {
-      if (!mounted) {
-        return;
-      }
+Future<void> _openSecondarySession() async {
+  final scheduleId = widget.scheduleId;
+  final classroomId = widget.classroomId;
 
-      setState(() {
-        loading = false;
-        error = "Cours introuvable.";
-      });
-
-      return;
-    }
+  if (scheduleId == null || scheduleId.trim().isEmpty) {
+    if (!mounted) return;
 
     setState(() {
-      loading = true;
-      error = null;
+      loading = false;
+      error = "Cours introuvable.";
     });
 
-    try {
-      final result =
-          await service.openScheduleSession(
-        scheduleId: widget.scheduleId!,
+    return;
+  }
+
+  if (classroomId == null || classroomId.trim().isEmpty) {
+    if (!mounted) return;
+
+    setState(() {
+      loading = false;
+      error = "Classe participante introuvable.";
+    });
+
+    return;
+  }
+
+  setState(() {
+    loading = true;
+    error = null;
+  });
+
+  try {
+    final result = await service.openScheduleSession(
+      scheduleId: scheduleId,
+      classroomId: classroomId,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      response = result;
+
+      students = List<TeacherAttendanceStudentModel>.from(
+        result.students,
       );
 
-      if (!mounted) {
-        return;
-      }
+      loading = false;
+    });
+  } catch (e) {
+    if (!mounted) return;
 
-      setState(() {
-        response = result;
-
-        students =
-            List<TeacherAttendanceStudentModel>.from(
-          result.students,
-        );
-
-        loading = false;
-      });
-    } catch (e) {
-      if (!mounted) {
-        return;
-      }
-
-      setState(() {
-        loading = false;
-        error = e.toString();
-      });
-    }
+    setState(() {
+      loading = false;
+      error = e.toString();
+    });
   }
+}
 
   //============================================================
   // RAFRAÎCHIR

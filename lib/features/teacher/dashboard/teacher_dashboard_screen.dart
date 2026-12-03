@@ -41,6 +41,231 @@ class _TeacherDashboardScreenState
 
   String? error;
 
+
+// ==========================================================
+// OUVRIR L'APPEL POUR UNE CLASSE
+// ==========================================================
+
+void _openAttendanceForClass({
+  required String scheduleId,
+  required String classroomId,
+  required String courseTitle,
+}) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => TeacherAttendanceScreen(
+        isPrimary: false,
+        classroomId: classroomId,
+        scheduleId: scheduleId,
+        title: "Appel • $courseTitle",
+      ),
+    ),
+  );
+}
+
+
+// ==========================================================
+// CHOISIR LA CLASSE PARTICIPANTE
+// ==========================================================
+
+Future<void> _selectClassForAttendance({
+  required TeacherScheduleModel course,
+}) async {
+  final scheduleId = course.id;
+
+  if (scheduleId.trim().isEmpty) {
+    _showError("Le cours ne possède pas d'identifiant valide.");
+    return;
+  }
+
+  if (course.assignmentType == "PRIMARY") {
+    _showError(
+      "La prise de présence du primaire se fait par période.",
+    );
+    return;
+  }
+
+  final participants = course.participants;
+
+  if (participants.isEmpty) {
+    // Compatibilité avec une ancienne réponse API.
+    if (course.classroomId.trim().isEmpty) {
+      _showError("Aucune classe participante trouvée.");
+      return;
+    }
+
+    _openAttendanceForClass(
+      scheduleId: scheduleId,
+      classroomId: course.classroomId,
+      courseTitle: course.title,
+    );
+    return;
+  }
+
+  // Une seule classe : ouverture directe.
+  if (participants.length == 1) {
+    _openAttendanceForClass(
+      scheduleId: scheduleId,
+      classroomId: participants.first.classroomId,
+      courseTitle: course.title,
+    );
+    return;
+  }
+
+  // Plusieurs classes : demander à l'enseignant.
+  final selectedParticipant =
+      await showModalBottomSheet<TeacherScheduleParticipantModel>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (sheetContext) {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(28),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "Choisir une classe",
+              style: TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            Text(
+              "Ce cours est partagé entre plusieurs classes. "
+              "Sélectionnez celle pour laquelle vous souhaitez faire l'appel.",
+              style: TextStyle(
+                color: Colors.grey.shade600,
+                fontSize: 13,
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            ...participants.map((participant) {
+              final groupDescription =
+                  participant.wholeClass
+                      ? "Toute la classe"
+                      : participant.groups.isEmpty
+                          ? "Groupes participants"
+                          : participant.groups
+                              .map((group) => group.name)
+                              .join(", ");
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: InkWell(
+                  onTap: () {
+                    Navigator.pop(
+                      sheetContext,
+                      participant,
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xffF7F8FC),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: const Color(0xffEEEEEE),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: const Color(0xff6214BE)
+                                .withOpacity(.10),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.school_outlined,
+                            color: Color(0xff6214BE),
+                          ),
+                        ),
+
+                        const SizedBox(width: 14),
+
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                participant.classroom,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                              ),
+
+                              const SizedBox(height: 4),
+
+                              Text(
+                                groupDescription,
+                                style: TextStyle(
+                                  color: Colors.grey.shade600,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const Icon(
+                          Icons.chevron_right,
+                          color: Colors.grey,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+
+            const SizedBox(height: 8),
+
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                },
+                child: const Text("Annuler"),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+
+  if (!mounted || selectedParticipant == null) {
+    return;
+  }
+
+  _openAttendanceForClass(
+    scheduleId: scheduleId,
+    classroomId: selectedParticipant.classroomId,
+    courseTitle: course.title,
+  );
+}
+
   // ==========================================================
   // CHARGEMENT
   // ==========================================================
@@ -94,90 +319,36 @@ class _TeacherDashboardScreenState
   // OUVRIR L'APPEL DU PROCHAIN COURS
   // ==========================================================
 
-  void _openNextCourseAttendance() {
-    final data = dashboard;
+void _openNextCourseAttendance() {
+  final data = dashboard;
 
-    if (data == null) {
-      _showError(
-        "Les données du tableau de bord sont indisponibles.",
-      );
-      return;
-    }
-
-    final course = data.nextCourse;
-
-    // --------------------------------------------------------
-    // Aucun cours
-    // --------------------------------------------------------
-
-    if (course == null) {
-      _showError(
-        "Aucun prochain cours disponible.",
-      );
-      return;
-    }
-
-    // --------------------------------------------------------
-    // Vérification de l'autorisation
-    // --------------------------------------------------------
-
-    if (!course.canTakeAttendance) {
-      _showError(
-        "L'appel n'est pas disponible pour ce cours.",
-      );
-      return;
-    }
-
-    // --------------------------------------------------------
-    // IDENTIFIANT DU COURS
-    //
-    // TeacherNextCourseModel hérite de
-    // TeacherScheduleModel.
-    //
-    // L'identifiant est donc :
-    //
-    // course.id
-    // --------------------------------------------------------
-
-    final scheduleId = course.id;
-
-    if (scheduleId.trim().isEmpty) {
-      _showError(
-        "Le cours ne possède pas d'identifiant valide.",
-      );
-      return;
-    }
-
-    // --------------------------------------------------------
-    // Vérification du mode
-    // --------------------------------------------------------
-
-    if (course.assignmentType == "PRIMARY") {
-      _showError(
-        "La prise de présence du primaire se fait par période.",
-      );
-      return;
-    }
-
-    // --------------------------------------------------------
-    // OUVERTURE DE L'APPEL
-    // --------------------------------------------------------
-
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            TeacherAttendanceScreen(
-          isPrimary: false,
-          classroomId: null,
-          scheduleId: scheduleId,
-          title: "Appel • ${course.title}",
-        ),
-      ),
+  if (data == null) {
+    _showError(
+      "Les données du tableau de bord sont indisponibles.",
     );
+    return;
   }
 
-  // ==========================================================
+  final course = data.nextCourse;
+
+  if (course == null) {
+    _showError("Aucun prochain cours disponible.");
+    return;
+  }
+
+  if (!course.canTakeAttendance) {
+    _showError(
+      "L'appel n'est pas disponible pour ce cours.",
+    );
+    return;
+  }
+
+  _selectClassForAttendance(
+    course: course,
+  );
+}
+
+ // ==========================================================
   // OUVRIR LES DEVOIRS
   // ==========================================================
 
@@ -262,53 +433,13 @@ class _TeacherDashboardScreenState
   // OUVRIR L'APPEL DEPUIS LE PLANNING
   // ==========================================================
 
-  void _openScheduleAttendance(
-    TeacherScheduleModel schedule,
-  ) {
-    // --------------------------------------------------------
-    // IDENTIFIANT
-    // --------------------------------------------------------
-
-    final scheduleId = schedule.id;
-
-    if (scheduleId.trim().isEmpty) {
-      _showError(
-        "Impossible d'ouvrir l'appel : "
-        "cours introuvable.",
-      );
-      return;
-    }
-
-    // --------------------------------------------------------
-    // PRIMAIRE
-    // --------------------------------------------------------
-
-    if (schedule.assignmentType == "PRIMARY") {
-      _showError(
-        "La prise de présence du primaire "
-        "se fait par période.",
-      );
-      return;
-    }
-
-    // --------------------------------------------------------
-    // OUVERTURE
-    // --------------------------------------------------------
-
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            TeacherAttendanceScreen(
-          isPrimary: false,
-          classroomId: null,
-          scheduleId: scheduleId,
-          title: "Appel • ${schedule.title}",
-        ),
-      ),
-    );
-  }
-
+ void _openScheduleAttendance(
+  TeacherScheduleModel schedule,
+) {
+  _selectClassForAttendance(
+    course: schedule,
+  );
+}
   // ==========================================================
   // ACTIONS D'UN COURS
   // ==========================================================

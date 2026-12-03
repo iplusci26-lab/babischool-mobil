@@ -194,70 +194,44 @@ class _TeacherClassroomsScreenState
 
     //--------------------------------------------------------
     // SECONDAIRE
-    //
     // BY_SCHEDULE
     //--------------------------------------------------------
 
     if (assignment.isScheduleAttendance) {
+      final scheduleId = assignment.nextCourse?.scheduleId;
+      final classroomId = assignment.classroom.id;
 
-      final scheduleId =
-          assignment.nextCourse?.scheduleId;
-
-
-      //------------------------------------------------------
       // Aucun cours disponible
-      //------------------------------------------------------
-
-      if (scheduleId == null ||
-          scheduleId.trim().isEmpty) {
-
+      if (scheduleId == null || scheduleId.trim().isEmpty) {
         _showError(
-
           "Aucun cours disponible pour cette affectation.",
-
         );
-
         return;
-
       }
 
-
-      //------------------------------------------------------
-      // OUVERTURE DE L'APPEL DU COURS
-      //------------------------------------------------------
+      // Classe introuvable
+      if (classroomId.trim().isEmpty) {
+        _showError(
+          "La classe est introuvable.",
+        );
+        return;
+      }
 
       Navigator.push(
-
         context,
-
         MaterialPageRoute(
-
-          builder: (_) =>
-              TeacherAttendanceScreen(
-
-            isPrimary:
-                false,
-
-            classroomId:
-                null,
-
-            scheduleId:
-                scheduleId,
-
-            title:
-                "Appel • ${assignment.displayName}",
-
+          builder: (_) => TeacherAttendanceScreen(
+            isPrimary: false,
+            classroomId: classroomId,
+            scheduleId: scheduleId,
+            title: "Appel • ${assignment.displayName}",
           ),
-
         ),
-
       );
 
       return;
-
     }
-
-
+    
     //--------------------------------------------------------
     // MODE INCONNU
     //--------------------------------------------------------
